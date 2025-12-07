@@ -1,0 +1,2505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neural Net Robot Battle - 3v3 Team Wars</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        
+        body {
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: white;
+            min-height: 100vh;
+        }
+        
+        h1 {
+            text-align: center;
+            font-size: 2.2em;
+            text-shadow: 0 0 20px rgba(255, 100, 100, 0.5), 0 0 40px rgba(100, 100, 255, 0.3);
+            margin-bottom: 15px;
+        }
+        
+        .game-phase {
+            display: none;
+        }
+        
+        .game-phase.active {
+            display: block;
+        }
+        
+        /* Main Menu */
+        #menuPhase {
+            text-align: center;
+            padding: 50px;
+        }
+        
+        .menu-btn {
+            display: block;
+            width: 300px;
+            margin: 20px auto;
+            padding: 20px 40px;
+            font-size: 1.3em;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .menu-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.6);
+        }
+        
+        /* Setup Phase */
+        #setupPhase {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+        
+        .setup-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .credits-display {
+            font-size: 1.3em;
+            padding: 10px 20px;
+            border-radius: 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+        
+        .credits-red {
+            background: linear-gradient(135deg, #ff4444 0%, #cc0000 100%);
+        }
+        
+        .credits-blue {
+            background: linear-gradient(135deg, #44aaff 0%, #0066cc 100%);
+        }
+        
+        .teams-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        .team-panel {
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 15px;
+            padding: 15px;
+            border: 3px solid;
+        }
+        
+        .team-red { border-color: #ff4444; }
+        .team-blue { border-color: #44aaff; }
+        
+        .team-title {
+            font-size: 1.4em;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .robot-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+        }
+        
+        .robot-card:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        
+        .robot-card.editing {
+            border-color: #00ff00;
+            box-shadow: 0 0 15px rgba(0, 255, 0, 0.3);
+        }
+        
+        .robot-name {
+            font-size: 1.1em;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+        
+        .robot-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 5px;
+            font-size: 0.85em;
+            opacity: 0.9;
+        }
+        
+        .stat-bar {
+            height: 6px;
+            background: #333;
+            border-radius: 3px;
+            overflow: hidden;
+            margin-top: 5px;
+            grid-column: span 3;
+        }
+        
+        .stat-fill {
+            height: 100%;
+            border-radius: 3px;
+        }
+        
+        /* Customization Panel */
+        .customize-panel {
+            background: rgba(0, 0, 0, 0.8);
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+            border: 2px solid #00ff00;
+        }
+        
+        .customize-title {
+            font-size: 1.2em;
+            margin-bottom: 15px;
+            color: #00ff00;
+        }
+        
+        .upgrade-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+        }
+        
+        .upgrade-item {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .upgrade-item label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+        
+        .upgrade-item input[type="range"] {
+            width: 100%;
+            margin: 5px 0;
+        }
+        
+        .upgrade-item .cost {
+            color: #f5af19;
+            font-size: 0.85em;
+        }
+        
+        .upgrade-item .value {
+            font-size: 1em;
+            color: #00ff00;
+        }
+        
+        /* New Advanced Workshop Styles */
+        .advanced-workshop {
+            margin-top: 20px;
+            border-top: 1px solid rgba(255,255,255,0.2);
+            padding-top: 15px;
+        }
+        
+        .workshop-container {
+            display: flex;
+            gap: 20px;
+            background: rgba(0,0,0,0.5);
+            padding: 15px;
+            border-radius: 10px;
+        }
+        
+        #workshopCanvas {
+            background: #050505;
+            border: 1px solid #333;
+            border-radius: 5px;
+            cursor: crosshair;
+        }
+        
+        .weight-editor-controls {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .weight-control-panel {
+            background: rgba(255,255,255,0.05);
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 3px solid #00ff00;
+            display: none; /* Hidden until selection */
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            font-size: 0.95em;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin: 3px;
+        }
+        
+        .btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+        .btn-success { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); color: white; }
+        .btn-danger { background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%); color: white; }
+        .btn-warning { background: linear-gradient(135deg, #f5af19 0%, #f12711 100%); color: white; }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        /* Battle Phase */
+        #battlePhase {
+            display: none;
+            position: relative;
+        }
+        
+        #battlePhase.active {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            max-width: 1800px;
+            margin: 0 auto;
+        }
+        
+        #canvas {
+            border: 3px solid #fff;
+            background: #0a0a0a;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+            border-radius: 10px;
+            flex-shrink: 0;
+        }
+        
+        .battle-sidebar {
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px;
+            border-radius: 15px;
+            width: 350px;
+            flex-shrink: 0;
+            max-height: 900px;
+            overflow-y: auto;
+        }
+
+        /* Right Side Neural Feeds */
+        .neural-feeds {
+            width: 320px;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .neural-feed-card {
+            background: rgba(0, 10, 30, 0.85);
+            border-radius: 10px;
+            padding: 10px;
+            border: 2px solid #444;
+            backdrop-filter: blur(5px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+            transition: border-color 0.3s;
+        }
+
+        .neural-feed-red { border-color: #ff4444; }
+        .neural-feed-blue { border-color: #44aaff; }
+
+        .feed-header {
+            font-size: 0.9em;
+            font-weight: bold;
+            margin-bottom: 5px;
+            display: flex;
+            justify-content: space-between;
+            padding-bottom: 5px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .feed-canvas {
+            width: 100%;
+            height: 200px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 5px;
+        }
+        
+        .team-info-section {
+            margin-bottom: 15px;
+            padding: 10px;
+            border-radius: 10px;
+        }
+        
+        .team-info-red { background: rgba(255, 68, 68, 0.15); border: 2px solid #ff4444; }
+        .team-info-blue { background: rgba(68, 170, 255, 0.15); border: 2px solid #44aaff; }
+        
+        .team-info-title {
+            font-size: 1.1em;
+            font-weight: bold;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .robot-battle-card {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 8px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            font-size: 0.85em;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        
+        .robot-battle-card:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        .robot-battle-card.defeated {
+            opacity: 0.4;
+        }
+        
+        .robot-battle-card.selected {
+            border: 2px solid #ffff00;
+            box-shadow: 0 0 10px rgba(255, 255, 0, 0.5);
+        }
+        
+        .health-bar {
+            width: 100%;
+            height: 18px;
+            background: #333;
+            border-radius: 9px;
+            overflow: hidden;
+            margin: 5px 0;
+            position: relative;
+        }
+        
+        .health-fill {
+            height: 100%;
+            transition: width 0.3s;
+            border-radius: 9px;
+        }
+        
+        .health-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-weight: bold;
+            font-size: 0.75em;
+            text-shadow: 1px 1px 2px black;
+        }
+        
+        .team-info-red .health-fill { background: linear-gradient(90deg, #ff4444, #ff8888); }
+        .team-info-blue .health-fill { background: linear-gradient(90deg, #44aaff, #88ccff); }
+        
+        .legend {
+            margin-top: 15px;
+            font-size: 0.8em;
+            opacity: 0.8;
+        }
+        
+        .legend-item {
+            margin: 3px 0;
+        }
+        
+        /* Results Phase */
+        #resultsPhase {
+            text-align: center;
+            padding: 50px;
+        }
+        
+        .results-title {
+            font-size: 2.5em;
+            margin-bottom: 30px;
+            text-shadow: 0 0 30px currentColor;
+        }
+        
+        .winner-red { color: #ff4444; }
+        .winner-blue { color: #44aaff; }
+        
+        .match-summary {
+            max-width: 700px;
+            margin: 30px auto;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 30px;
+            border-radius: 15px;
+        }
+        
+        .final-scores {
+            display: flex;
+            justify-content: center;
+            gap: 50px;
+            font-size: 1.5em;
+            margin: 20px 0;
+        }
+        
+        /* Responsive */
+        @media (max-width: 1400px) {
+            .teams-container {
+                grid-template-columns: 1fr;
+            }
+            
+            #battlePhase.active {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .battle-sidebar, .neural-feeds {
+                max-width: 100%;
+                width: 100%;
+            }
+        }
+        
+        /* Tutorial Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 1000;
+            overflow-y: auto;
+        }
+        
+        .modal-content {
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 30px;
+            background: #1a1a2e;
+            border-radius: 15px;
+        }
+        
+        .modal-content h3 {
+            color: #667eea;
+            margin-top: 20px;
+        }
+        
+        .modal-content ul {
+            line-height: 1.8;
+        }
+    </style>
+</head>
+<body>
+    <h1>🤖 Neural Net Robot Battle - 3v3 Team Wars 🤖</h1>
+    
+    <!-- Main Menu Phase -->
+    <div id="menuPhase" class="game-phase active">
+        <h2>Welcome to the Arena!</h2>
+        <p style="font-size: 1.1em; opacity: 0.8; max-width: 600px; margin: 20px auto;">
+            Each team fields 3 neural network robots simultaneously. 
+            Robots can learn to cooperate with teammates and coordinate attacks!
+            Eliminate all enemy robots to win.
+        </p>
+        <button class="menu-btn" onclick="startNewGame()">🎮 New Game</button>
+        <button class="menu-btn" onclick="loadGame()">📂 Load Saved Game</button>
+        <button class="menu-btn" onclick="showTutorial()">📖 How to Play</button>
+    </div>
+    
+    <!-- Team Setup Phase -->
+    <div id="setupPhase" class="game-phase">
+        <div class="setup-header">
+            <button class="btn btn-danger" onclick="returnToMenu()">← Menu</button>
+            <div class="credits-display credits-red">
+                🔴 Red: <span id="redCreditsDisplay">500</span> 💰
+            </div>
+            <div class="credits-display credits-blue">
+                🔵 Blue: <span id="blueCreditsDisplay">500</span> 💰
+            </div>
+            <div>
+                <button class="btn btn-warning" onclick="saveGame()">💾 Save</button>
+                <button class="btn btn-success" onclick="startBattle()">⚔️ Battle!</button>
+            </div>
+        </div>
+        
+        <div class="teams-container">
+            <!-- Team Red -->
+            <div class="team-panel team-red">
+                <div class="team-title">
+                    <span style="color: #ff4444;">🔴 TEAM RED</span>
+                    <span style="font-size: 0.7em; opacity: 0.7;">Click robot to customize</span>
+                </div>
+                <div id="teamRedRoster"></div>
+            </div>
+            
+            <!-- Team Blue -->
+            <div class="team-panel team-blue">
+                <div class="team-title">
+                    <span style="color: #44aaff;">🔵 TEAM BLUE</span>
+                    <span style="font-size: 0.7em; opacity: 0.7;">Click robot to customize</span>
+                </div>
+                <div id="teamBlueRoster"></div>
+            </div>
+        </div>
+        
+        <!-- Customization Panel -->
+        <div id="customizePanel" class="customize-panel" style="display: none;">
+            <div class="customize-title">🔧 Customize: <span id="customizeRobotName"></span> 
+                <span id="customizeTeamCredits" style="float: right;"></span>
+            </div>
+            <div class="upgrade-grid">
+                <div class="upgrade-item">
+                    <label>Hidden Neurons</label>
+                    <input type="range" id="upgradeNeurons" min="8" max="32" value="12" oninput="updateUpgradePreview()">
+                    <div class="value" id="neuronsValue">12</div>
+                    <div class="cost" id="neuronsCost">Cost: 0 💰</div>
+                </div>
+                <div class="upgrade-item">
+                    <label>Learning Rate</label>
+                    <input type="range" id="upgradeLR" min="1" max="50" value="10" oninput="updateUpgradePreview()">
+                    <div class="value" id="lrValue">0.10</div>
+                    <div class="cost" id="lrCost">Cost: 0 💰</div>
+                </div>
+                <div class="upgrade-item">
+                    <label>Momentum</label>
+                    <input type="range" id="upgradeMomentum" min="50" max="99" value="90" oninput="updateUpgradePreview()">
+                    <div class="value" id="momentumValue">0.90</div>
+                    <div class="cost" id="momentumCost">Cost: 0 💰</div>
+                </div>
+                <div class="upgrade-item">
+                    <label>Base Health</label>
+                    <input type="range" id="upgradeHealth" min="80" max="200" value="100" oninput="updateUpgradePreview()">
+                    <div class="value" id="healthValue">100</div>
+                    <div class="cost" id="healthCost">Cost: 0 💰</div>
+                </div>
+                <div class="upgrade-item">
+                    <label>Base Attack</label>
+                    <input type="range" id="upgradeAttack" min="10" max="35" value="15" oninput="updateUpgradePreview()">
+                    <div class="value" id="attackValue">15</div>
+                    <div class="cost" id="attackCost">Cost: 0 💰</div>
+                </div>
+                <div class="upgrade-item">
+                    <label>Attack Range</label>
+                    <input type="range" id="upgradeRange" min="3" max="8" value="4" oninput="updateUpgradePreview()">
+                    <div class="value" id="rangeValue">4</div>
+                    <div class="cost" id="rangeCost">Cost: 0 💰</div>
+                </div>
+                <div class="upgrade-item">
+                    <label>Sensor Range</label>
+                    <input type="range" id="upgradeSensor" min="3" max="8" value="4" oninput="updateUpgradePreview()">
+                    <div class="value" id="sensorValue">4</div>
+                    <div class="cost" id="sensorCost">Cost: 0 💰</div>
+                </div>
+                <div class="upgrade-item">
+                    <label>Cooperation Bias</label>
+                    <input type="range" id="upgradeCooperation" min="0" max="100" value="50" oninput="updateUpgradePreview()">
+                    <div class="value" id="cooperationValue">0.50</div>
+                    <div class="cost" id="cooperationCost">Cost: 0 💰</div>
+                </div>
+            </div>
+
+            <!-- Advanced Workshop Area -->
+            <div class="advanced-workshop">
+                <h4 style="color: #667eea; margin-top: 0;">🔬 Advanced Neural Workshop</h4>
+                <div class="workshop-container">
+                    <div>
+                        <canvas id="workshopCanvas" width="500" height="350"></canvas>
+                        <div style="font-size: 0.8em; color: #aaa; text-align: center;">Click connections to tweak weights</div>
+                    </div>
+                    <div class="weight-editor-controls">
+                        <div id="weightInstruction" style="padding: 20px; text-align: center; color: #888; border: 1px dashed #444; border-radius: 8px;">
+                            Select a connection line on the left to inspect or modify its weight.
+                        </div>
+                        <div id="weightControlPanel" class="weight-control-panel">
+                            <h5 id="weightLabel" style="margin: 0 0 10px 0;">Weight</h5>
+                            <div style="font-size: 2em; text-align: center; margin: 10px 0; font-family: monospace;" id="weightDisplayValue">0.00</div>
+                            <div style="display: flex; gap: 5px; justify-content: center;">
+                                <button class="btn btn-danger" style="padding: 5px 15px;" onclick="adjustSelectedWeight(-0.1)">-0.1</button>
+                                <button class="btn btn-warning" style="padding: 5px 15px;" onclick="adjustSelectedWeight(-0.01)">-0.01</button>
+                                <button class="btn btn-success" style="padding: 5px 15px;" onclick="adjustSelectedWeight(0.01)">+0.01</button>
+                                <button class="btn btn-primary" style="padding: 5px 15px;" onclick="adjustSelectedWeight(0.1)">+0.1</button>
+                            </div>
+                            <div style="margin-top: 15px; text-align: center;">
+                                <button class="btn btn-warning" onclick="resetSelectedWeight()">Reset to 0</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="margin-top: 15px; text-align: center;">
+                <div style="font-size: 1.2em; margin-bottom: 10px;">
+                    Total: <span id="totalUpgradeCost" style="color: #f5af19;">0 💰</span>
+                </div>
+                <button class="btn btn-success" onclick="applyUpgrades()">✅ Apply</button>
+                <button class="btn btn-danger" onclick="cancelCustomize()">❌ Cancel</button>
+                <button class="btn btn-warning" onclick="randomizeWeights()">🎲 Randomize (30💰)</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Battle Phase -->
+    <div id="battlePhase" class="game-phase">
+        <!-- 1. Stats Column -->
+        <div class="battle-sidebar">
+            <div style="text-align: center; margin-bottom: 10px;">
+                <button class="btn btn-primary" onclick="togglePause()">⏯️ Pause</button>
+                <button class="btn btn-warning" onclick="toggleLearning()">🧠 <span id="learningStatus">ON</span></button>
+                <button class="btn btn-danger" onclick="endBattleEarly()">🏳️ End</button>
+            </div>
+            
+            <!-- Team Red Info -->
+            <div class="team-info-section team-info-red">
+                <div class="team-info-title">
+                    <span>🔴 TEAM RED</span>
+                    <span>Alive: <span id="redAlive">3</span>/3</span>
+                </div>
+                <div id="redTeamBattleInfo"></div>
+            </div>
+            
+            <!-- Team Blue Info -->
+            <div class="team-info-section team-info-blue">
+                <div class="team-info-title">
+                    <span>🔵 TEAM BLUE</span>
+                    <span>Alive: <span id="blueAlive">3</span>/3</span>
+                </div>
+                <div id="blueTeamBattleInfo"></div>
+            </div>
+            
+            <div class="legend">
+                <strong>Legend:</strong>
+                <div class="legend-item">🏔️ Gray = Obstacles</div>
+                <div class="legend-item">❤️ Pink = Health (+15)</div>
+                <div class="legend-item">⚡ Yellow = Energy (+30)</div>
+                <div class="legend-item">🟢 Green = Speed Boost</div>
+                <div class="legend-item">🟣 Purple = Attack Boost</div>
+                <div class="legend-item">💥 White = Attack Hit</div>
+                <div class="legend-item">🔗 Line = Friendly Detection</div>
+            </div>
+        </div>
+
+        <!-- 2. Main Canvas -->
+        <div>
+            <canvas id="canvas" width="900" height="900"></canvas>
+        </div>
+
+        <!-- 3. Neural Feed Column -->
+        <div class="neural-feeds">
+            <div class="neural-feed-card neural-feed-red">
+                <div class="feed-header">
+                    <span style="color: #ff4444;">RED LEAD</span>
+                    <span id="redFeedName">Scanning...</span>
+                </div>
+                <canvas id="redFeedCanvas" width="300" height="200" class="feed-canvas"></canvas>
+            </div>
+
+            <div class="neural-feed-card neural-feed-blue">
+                <div class="feed-header">
+                    <span style="color: #44aaff;">BLUE LEAD</span>
+                    <span id="blueFeedName">Scanning...</span>
+                </div>
+                <canvas id="blueFeedCanvas" width="300" height="200" class="feed-canvas"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Results Phase -->
+    <div id="resultsPhase" class="game-phase">
+        <div id="resultsContent"></div>
+    </div>
+    
+    <!-- Tutorial Modal -->
+    <div id="tutorialModal" class="modal">
+        <div class="modal-content">
+            <h2>📖 How to Play</h2>
+            
+            <h3>🎯 Objective</h3>
+            <p>Eliminate all 3 enemy robots! All 6 robots fight simultaneously on the battlefield.</p>
+            
+            <h3>💰 Team Funds</h3>
+            <p>Each team starts with <strong>500 credits</strong>. Spend wisely to upgrade your robots before battle!</p>
+            
+            <h3>🔧 Upgrades</h3>
+            <ul>
+                <li><strong>Hidden Neurons:</strong> More = smarter strategies, but slower learning</li>
+                <li><strong>Learning Rate:</strong> How fast the AI adapts during battle</li>
+                <li><strong>Momentum:</strong> Smooths learning, prevents erratic behavior</li>
+                <li><strong>Base Health:</strong> Survivability</li>
+                <li><strong>Base Attack:</strong> Damage per hit</li>
+                <li><strong>Attack Range:</strong> How close to hit enemies</li>
+                <li><strong>Sensor Range:</strong> How far the robot can "see"</li>
+                <li><strong>Cooperation Bias:</strong> Initial tendency to stay near teammates</li>
+            </ul>
+            
+            <h3>🤝 Cooperation & Teamwork</h3>
+            <p>Each robot receives sensor inputs about <strong>friendly teammate positions</strong>. 
+            This allows emergent cooperative behaviors like:</p>
+            <ul>
+                <li>Grouping up for combined attacks</li>
+                <li>Flanking maneuvers</li>
+                <li>Protecting weakened allies</li>
+                <li>Coordinated target focus</li>
+            </ul>
+            
+            <h3>🧠 Neural Network Inputs</h3>
+            <p>Each robot's brain receives 16 inputs:</p>
+            <ul>
+                <li>Own position (x, y)</li>
+                <li>Own health & energy</li>
+                <li>Nearest enemy position (relative)</li>
+                <li>Nearest enemy health</li>
+                <li>2nd nearest enemy position</li>
+                <li>Nearest friendly position (relative)</li>
+                <li>Nearest friendly health</li>
+                <li>2nd nearest friendly position</li>
+                <li>Environment scan (obstacles, powerups)</li>
+                <li>Team advantage (health difference)</li>
+            </ul>
+            
+            <h3>⚡ Power-Ups</h3>
+            <ul>
+                <li>❤️ Health: Restores 15 HP</li>
+                <li>⚡ Energy: Restores 30 energy</li>
+                <li>🟢 Speed: Move faster temporarily</li>
+                <li>🟣 Attack: Deal more damage temporarily</li>
+            </ul>
+            
+            <button class="btn btn-primary" onclick="closeTutorial()">Got it!</button>
+        </div>
+    </div>
+
+    <script>
+        // ==================== GAME STATE ====================
+        let currentState = 'menu';
+        let teamCredits = { red: 500, blue: 500 };
+        let teamRed = [];
+        let teamBlue = [];
+        let selectedRobotForView = null;
+        let editingRobot = null;
+        let originalRobotState = null;
+        
+        // Canvas
+        let canvas, ctx;
+        const GRID_SIZE = 30;
+        let CELL_SIZE;
+        
+        // Battle state
+        let isPaused = false;
+        let learningEnabled = true;
+        let environment = [];
+        let obstacles = [];
+        let explosions = [];
+        let battleOver = false;
+        
+        // Environment types
+        const ENV_TYPES = {
+            EMPTY: 0,
+            OBSTACLE: 1,
+            HEALTH_BOOST: 2,
+            ENERGY_BOOST: 3,
+            SPEED_BOOST: 4,
+            ATTACK_BOOST: 5
+        };
+        
+        // Actions
+        const ACTIONS = {
+            MOVE_UP: 0,
+            MOVE_DOWN: 1,
+            MOVE_LEFT: 2,
+            MOVE_RIGHT: 3,
+            ATTACK: 4,
+            DEFEND: 5,
+            CHARGE: 6,
+            BOOST: 7,
+            MOVE_TO_FRIEND: 8,
+            MOVE_TO_ENEMY: 9
+        };
+        
+        // ==================== NEURAL NETWORK ====================
+        class NeuralNetwork {
+            constructor(inputSize, hiddenSize, outputSize) {
+                this.inputSize = inputSize;
+                this.hiddenSize = hiddenSize;
+                this.outputSize = outputSize;
+                this.learningRate = 0.1;
+                this.momentumFactor = 0.9;
+                
+                this.initializeWeights();
+            }
+            
+            initializeWeights() {
+                this.weights1 = this.createMatrix(this.inputSize, this.hiddenSize);
+                this.bias1 = new Array(this.hiddenSize).fill(0);
+                this.weights2 = this.createMatrix(this.hiddenSize, this.outputSize);
+                this.bias2 = new Array(this.outputSize).fill(0);
+                
+                this.momentum1 = this.createMatrix(this.inputSize, this.hiddenSize, 0);
+                this.momentumB1 = new Array(this.hiddenSize).fill(0);
+                this.momentum2 = this.createMatrix(this.hiddenSize, this.outputSize, 0);
+                this.momentumB2 = new Array(this.outputSize).fill(0);
+                
+                // Xavier initialization
+                for (let i = 0; i < this.inputSize; i++) {
+                    for (let j = 0; j < this.hiddenSize; j++) {
+                        this.weights1[i][j] = (Math.random() - 0.5) * Math.sqrt(2 / this.inputSize);
+                    }
+                }
+                for (let i = 0; i < this.hiddenSize; i++) {
+                    for (let j = 0; j < this.outputSize; j++) {
+                        this.weights2[i][j] = (Math.random() - 0.5) * Math.sqrt(2 / this.hiddenSize);
+                    }
+                }
+            }
+            
+            createMatrix(rows, cols, fillValue = null) {
+                const matrix = [];
+                for (let i = 0; i < rows; i++) {
+                    matrix[i] = new Array(cols);
+                    for (let j = 0; j < cols; j++) {
+                        matrix[i][j] = fillValue !== null ? fillValue : Math.random() * 2 - 1;
+                    }
+                }
+                return matrix;
+            }
+            
+            sigmoid(x) {
+                return 1 / (1 + Math.exp(-Math.max(-500, Math.min(500, x))));
+            }
+            
+            sigmoidDerivative(x) {
+                const s = this.sigmoid(x);
+                return s * (1 - s);
+            }
+            
+            relu(x) {
+                return Math.max(0, x);
+            }
+            
+            reluDerivative(x) {
+                return x > 0 ? 1 : 0;
+            }
+            
+            forward(inputs) {
+                this.inputs = inputs.slice();
+                
+                this.hidden = new Array(this.hiddenSize);
+                this.hiddenPreActivation = new Array(this.hiddenSize);
+                
+                for (let i = 0; i < this.hiddenSize; i++) {
+                    let sum = this.bias1[i];
+                    for (let j = 0; j < this.inputSize; j++) {
+                        sum += inputs[j] * this.weights1[j][i];
+                    }
+                    this.hiddenPreActivation[i] = sum;
+                    this.hidden[i] = this.relu(sum);
+                }
+                
+                this.outputs = new Array(this.outputSize);
+                this.outputPreActivation = new Array(this.outputSize);
+                
+                for (let i = 0; i < this.outputSize; i++) {
+                    let sum = this.bias2[i];
+                    for (let j = 0; j < this.hiddenSize; j++) {
+                        sum += this.hidden[j] * this.weights2[j][i];
+                    }
+                    this.outputPreActivation[i] = sum;
+                    this.outputs[i] = this.sigmoid(sum);
+                }
+                
+                return this.outputs.slice();
+            }
+            
+            backward(targets) {
+                const outputErrors = new Array(this.outputSize);
+                for (let i = 0; i < this.outputSize; i++) {
+                    outputErrors[i] = (targets[i] - this.outputs[i]) * this.sigmoidDerivative(this.outputPreActivation[i]);
+                }
+                
+                const hiddenErrors = new Array(this.hiddenSize);
+                for (let i = 0; i < this.hiddenSize; i++) {
+                    let sum = 0;
+                    for (let j = 0; j < this.outputSize; j++) {
+                        sum += outputErrors[j] * this.weights2[i][j];
+                    }
+                    hiddenErrors[i] = sum * this.reluDerivative(this.hiddenPreActivation[i]);
+                }
+                
+                for (let i = 0; i < this.hiddenSize; i++) {
+                    for (let j = 0; j < this.outputSize; j++) {
+                        const delta = this.learningRate * outputErrors[j] * this.hidden[i];
+                        this.weights2[i][j] += delta + this.momentumFactor * this.momentum2[i][j];
+                        this.momentum2[i][j] = delta;
+                    }
+                }
+                
+                for (let i = 0; i < this.outputSize; i++) {
+                    const delta = this.learningRate * outputErrors[i];
+                    this.bias2[i] += delta + this.momentumFactor * this.momentumB2[i];
+                    this.momentumB2[i] = delta;
+                }
+                
+                for (let i = 0; i < this.inputSize; i++) {
+                    for (let j = 0; j < this.hiddenSize; j++) {
+                        const delta = this.learningRate * hiddenErrors[j] * this.inputs[i];
+                        this.weights1[i][j] += delta + this.momentumFactor * this.momentum1[i][j];
+                        this.momentum1[i][j] = delta;
+                    }
+                }
+                
+                for (let i = 0; i < this.hiddenSize; i++) {
+                    const delta = this.learningRate * hiddenErrors[i];
+                    this.bias1[i] += delta + this.momentumFactor * this.momentumB1[i];
+                    this.momentumB1[i] = delta;
+                }
+            }
+            
+            mutate(rate) {
+                for (let i = 0; i < this.inputSize; i++) {
+                    for (let j = 0; j < this.hiddenSize; j++) {
+                        if (Math.random() < rate) {
+                            this.weights1[i][j] += (Math.random() - 0.5) * 0.2;
+                        }
+                    }
+                }
+                for (let i = 0; i < this.hiddenSize; i++) {
+                    for (let j = 0; j < this.outputSize; j++) {
+                        if (Math.random() < rate) {
+                            this.weights2[i][j] += (Math.random() - 0.5) * 0.2;
+                        }
+                    }
+                }
+            }
+            
+            resize(newHiddenSize) {
+                const oldHiddenSize = this.hiddenSize;
+                this.hiddenSize = newHiddenSize;
+                
+                const newWeights1 = this.createMatrix(this.inputSize, newHiddenSize);
+                const newWeights2 = this.createMatrix(newHiddenSize, this.outputSize);
+                
+                for (let i = 0; i < this.inputSize; i++) {
+                    for (let j = 0; j < Math.min(oldHiddenSize, newHiddenSize); j++) {
+                        newWeights1[i][j] = this.weights1[i][j];
+                    }
+                }
+                for (let i = 0; i < Math.min(oldHiddenSize, newHiddenSize); i++) {
+                    for (let j = 0; j < this.outputSize; j++) {
+                        newWeights2[i][j] = this.weights2[i][j];
+                    }
+                }
+                
+                this.weights1 = newWeights1;
+                this.weights2 = newWeights2;
+                this.bias1 = new Array(newHiddenSize).fill(0);
+                this.momentum1 = this.createMatrix(this.inputSize, newHiddenSize, 0);
+                this.momentumB1 = new Array(newHiddenSize).fill(0);
+                this.momentum2 = this.createMatrix(newHiddenSize, this.outputSize, 0);
+            }
+            
+            getVisualization() {
+                let neurons = [];
+                for (let i = 0; i < Math.min(5, this.inputSize); i++) {
+                    for (let j = 0; j < Math.min(8, this.hiddenSize); j++) {
+                        const weight = this.weights1[i][j];
+                        neurons.push({ weight, i, j });
+                    }
+                }
+                return neurons;
+            }
+            
+            serialize() {
+                return {
+                    inputSize: this.inputSize,
+                    hiddenSize: this.hiddenSize,
+                    outputSize: this.outputSize,
+                    learningRate: this.learningRate,
+                    momentumFactor: this.momentumFactor,
+                    weights1: this.weights1,
+                    weights2: this.weights2,
+                    bias1: this.bias1,
+                    bias2: this.bias2
+                };
+            }
+            
+            static deserialize(data) {
+                const nn = new NeuralNetwork(data.inputSize, data.hiddenSize, data.outputSize);
+                nn.learningRate = data.learningRate;
+                nn.momentumFactor = data.momentumFactor;
+                nn.weights1 = data.weights1;
+                nn.weights2 = data.weights2;
+                nn.bias1 = data.bias1;
+                nn.bias2 = data.bias2;
+                return nn;
+            }
+        }
+        
+        // ==================== VISUALIZATION CLASS ====================
+        class NeuralVisualizer {
+            constructor() {
+                this.nodeRadius = 6;
+                this.layerGap = 0; // calculated dynamically
+                this.labelsInput = ['X', 'Y', 'HP', 'Eng', 'E1Δx', 'E1Δy', 'E1HP', 'E2Δx', 'E2Δy', 'F1Δx', 'F1Δy', 'F1HP', 'F2Δx', 'F2Δy', 'Env', 'Adv'];
+                this.labelsOutput = ['Up', 'Down', 'Left', 'Right', 'Atk', 'Def', 'Chrg', 'Bst', 'ToFr', 'ToEn'];
+            }
+
+            draw(ctx, brain, width, height, inputs = null, hiddenActivations = null, outputs = null, interactiveMode = false) {
+                ctx.clearRect(0, 0, width, height);
+                
+                const layerX = [width * 0.1, width * 0.5, width * 0.9];
+                
+                // Calculate node positions
+                const inputNodes = [];
+                const hiddenNodes = [];
+                const outputNodes = [];
+                
+                const inputStep = height / (brain.inputSize + 1);
+                for (let i = 0; i < brain.inputSize; i++) {
+                    inputNodes.push({ x: layerX[0], y: inputStep * (i + 1), label: this.labelsInput[i] });
+                }
+                
+                const hiddenStep = height / (brain.hiddenSize + 1);
+                for (let i = 0; i < brain.hiddenSize; i++) {
+                    hiddenNodes.push({ x: layerX[1], y: hiddenStep * (i + 1) });
+                }
+                
+                const outputStep = height / (brain.outputSize + 1);
+                for (let i = 0; i < brain.outputSize; i++) {
+                    outputNodes.push({ x: layerX[2], y: outputStep * (i + 1), label: this.labelsOutput[i] });
+                }
+                
+                // Draw Connections (Weights)
+                // Layer 1: Input -> Hidden
+                for (let i = 0; i < brain.inputSize; i++) {
+                    for (let j = 0; j < brain.hiddenSize; j++) {
+                        const weight = brain.weights1[i][j];
+                        this.drawConnection(ctx, inputNodes[i], hiddenNodes[j], weight);
+                    }
+                }
+                
+                // Layer 2: Hidden -> Output
+                for (let i = 0; i < brain.hiddenSize; i++) {
+                    for (let j = 0; j < brain.outputSize; j++) {
+                        const weight = brain.weights2[i][j];
+                        this.drawConnection(ctx, hiddenNodes[i], outputNodes[j], weight);
+                    }
+                }
+                
+                // Draw Nodes
+                this.drawLayerNodes(ctx, inputNodes, inputs, interactiveMode);
+                this.drawLayerNodes(ctx, hiddenNodes, hiddenActivations, interactiveMode);
+                this.drawLayerNodes(ctx, outputNodes, outputs, interactiveMode);
+
+                return { inputNodes, hiddenNodes, outputNodes };
+            }
+            
+            drawConnection(ctx, n1, n2, weight) {
+                const intensity = Math.min(1, Math.abs(weight));
+                const alpha = Math.max(0.1, intensity * 0.8);
+                const color = weight > 0 ? `rgba(0, 255, 100, ${alpha})` : `rgba(255, 50, 50, ${alpha})`;
+                const thickness = 0.5 + intensity * 2;
+                
+                ctx.beginPath();
+                ctx.moveTo(n1.x, n1.y);
+                ctx.lineTo(n2.x, n2.y);
+                ctx.strokeStyle = color;
+                ctx.lineWidth = thickness;
+                ctx.stroke();
+            }
+            
+            drawLayerNodes(ctx, nodes, activations, interactive) {
+                nodes.forEach((node, i) => {
+                    let fill = '#333';
+                    let glow = 'transparent';
+                    
+                    if (activations) {
+                        const val = activations[i];
+                        const intensity = Math.min(1, Math.max(0, val));
+                        const r = Math.floor(intensity * 255);
+                        fill = `rgb(${r}, ${r}, 255)`;
+                        if (intensity > 0.5) glow = `rgba(${r}, ${r}, 255, 0.5)`;
+                    } else if (interactive) {
+                        fill = '#555';
+                    }
+                    
+                    // Glow
+                    if (activations && activations[i] > 0.1) {
+                        ctx.shadowBlur = 10;
+                        ctx.shadowColor = fill;
+                    }
+                    
+                    ctx.beginPath();
+                    ctx.arc(node.x, node.y, this.nodeRadius, 0, Math.PI * 2);
+                    ctx.fillStyle = fill;
+                    ctx.fill();
+                    ctx.shadowBlur = 0;
+                    
+                    ctx.strokeStyle = '#888';
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                    
+                    if (node.label) {
+                        ctx.fillStyle = '#aaa';
+                        ctx.font = '9px Arial';
+                        ctx.textAlign = node.x < 100 ? 'right' : 'left';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(node.label, node.x + (node.x < 100 ? -10 : 10), node.y);
+                    }
+                });
+            }
+            
+            getClosestConnection(x, y, brain, width, height) {
+                // Similar calculation to draw to find clicked line
+                const layerX = [width * 0.1, width * 0.5, width * 0.9];
+                
+                const inputStep = height / (brain.inputSize + 1);
+                const hiddenStep = height / (brain.hiddenSize + 1);
+                const outputStep = height / (brain.outputSize + 1);
+                
+                let minDist = 10;
+                let found = null;
+                
+                // Check L1
+                for (let i = 0; i < brain.inputSize; i++) {
+                    const x1 = layerX[0], y1 = inputStep * (i + 1);
+                    for (let j = 0; j < brain.hiddenSize; j++) {
+                        const x2 = layerX[1], y2 = hiddenStep * (j + 1);
+                        const dist = this.distToSegment({x,y}, {x:x1,y:y1}, {x:x2,y:y2});
+                        if (dist < minDist) {
+                            minDist = dist;
+                            found = { layer: 1, i, j, val: brain.weights1[i][j] };
+                        }
+                    }
+                }
+                
+                // Check L2
+                for (let i = 0; i < brain.hiddenSize; i++) {
+                    const x1 = layerX[1], y1 = hiddenStep * (i + 1);
+                    for (let j = 0; j < brain.outputSize; j++) {
+                        const x2 = layerX[2], y2 = outputStep * (j + 1);
+                        const dist = this.distToSegment({x,y}, {x:x1,y:y1}, {x:x2,y:y2});
+                        if (dist < minDist) {
+                            minDist = dist;
+                            found = { layer: 2, i, j, val: brain.weights2[i][j] };
+                        }
+                    }
+                }
+                
+                return found;
+            }
+            
+            distToSegment(p, v, w) {
+                const l2 = (w.x - v.x)**2 + (w.y - v.y)**2;
+                if (l2 == 0) return Math.sqrt((p.x - v.x)**2 + (p.y - v.y)**2);
+                let t = ((p.x - v.x) * (w.x - v.x) + (p.y - v.y) * (w.y - v.y)) / l2;
+                t = Math.max(0, Math.min(1, t));
+                return Math.sqrt((p.x - (v.x + t * (w.x - v.x)))**2 + (p.y - (v.y + t * (w.y - v.y)))**2);
+            }
+        }
+        
+        const visualizer = new NeuralVisualizer();
+
+        // ==================== ROBOT CLASS ====================
+        class Robot {
+            constructor(name, team, config = {}) {
+                this.name = name;
+                this.team = team;
+                this.id = Math.random().toString(36).substr(2, 9);
+                
+                // Configurable stats
+                this.baseHealth = config.baseHealth || 100;
+                this.baseAttack = config.baseAttack || 15;
+                this.attackRange = config.attackRange || 4;
+                this.sensorRange = config.sensorRange || 4;
+                this.hiddenNeurons = config.hiddenNeurons || 12;
+                this.cooperationBias = config.cooperationBias || 0.5;
+                
+                // 16 inputs for comprehensive awareness including friendlies
+                // 10 outputs for expanded action set
+                this.brain = new NeuralNetwork(16, this.hiddenNeurons, 10);
+                if (config.learningRate) this.brain.learningRate = config.learningRate;
+                if (config.momentum) this.brain.momentumFactor = config.momentum;
+                
+                // Combat stats
+                this.wins = 0;
+                this.kills = 0;
+                this.deaths = 0;
+                
+                this.resetForBattle();
+            }
+            
+            resetForBattle() {
+                this.health = this.baseHealth;
+                this.maxHealth = this.baseHealth;
+                this.energy = 100;
+                this.x = 0;
+                this.y = 0;
+                this.targetX = 0;
+                this.targetY = 0;
+                this.tempEffects = { speed: 1, attack: 1, defense: 1 };
+                this.previousInputs = null;
+                this.previousOutputs = null;
+                this.lastAction = null;
+                this.actionSuccess = true;
+                this.alive = true;
+                this.lastInputs = null; // Store for visualization
+            }
+            
+            setPosition(x, y) {
+                this.x = x;
+                this.y = y;
+                this.targetX = x;
+                this.targetY = y;
+            }
+            
+            update(env, enemies, friendlies, obs) {
+                if (!this.alive) return;
+                
+                const inputs = this.getInputs(env, enemies, friendlies);
+                this.lastInputs = inputs; // Store for display
+                const outputs = this.brain.forward(inputs);
+                const action = this.selectAction(outputs);
+                
+                this.applyEnvironmentEffects(env);
+                
+                this.previousInputs = inputs;
+                this.previousOutputs = outputs;
+                this.lastAction = action;
+                
+                this.executeAction(action, env, enemies, friendlies, obs);
+                
+                this.energy = Math.min(100, this.energy + 1.5);
+                
+                for (let effect in this.tempEffects) {
+                    if (this.tempEffects[effect] > 1) {
+                        this.tempEffects[effect] = Math.max(1, this.tempEffects[effect] - 0.02);
+                    }
+                }
+                
+                if (learningEnabled && this.previousInputs) {
+                    this.learnFromResult(action, env, enemies, friendlies);
+                }
+            }
+            
+            getInputs(env, enemies, friendlies) {
+                // Sort enemies and friendlies by distance
+                const aliveEnemies = enemies.filter(e => e.alive);
+                const aliveFriendlies = friendlies.filter(f => f.alive && f.id !== this.id);
+                
+                aliveEnemies.sort((a, b) => this.distanceTo(a) - this.distanceTo(b));
+                aliveFriendlies.sort((a, b) => this.distanceTo(a) - this.distanceTo(b));
+                
+                const nearestEnemy = aliveEnemies[0];
+                const secondEnemy = aliveEnemies[1];
+                const nearestFriend = aliveFriendlies[0];
+                const secondFriend = aliveFriendlies[1];
+                
+                const envData = this.scanEnvironment(env);
+                
+                // Calculate team health advantage
+                const teamHealth = friendlies.reduce((sum, f) => sum + (f.alive ? f.health : 0), 0) + this.health;
+                const enemyHealth = aliveEnemies.reduce((sum, e) => sum + e.health, 0);
+                const healthAdvantage = (teamHealth - enemyHealth) / (teamHealth + enemyHealth + 1);
+                
+                return [
+                    // Own state (0-3)
+                    this.x / GRID_SIZE,
+                    this.y / GRID_SIZE,
+                    this.health / this.maxHealth,
+                    this.energy / 100,
+                    
+                    // Nearest enemy (4-6)
+                    nearestEnemy ? (nearestEnemy.x - this.x) / GRID_SIZE : 0,
+                    nearestEnemy ? (nearestEnemy.y - this.y) / GRID_SIZE : 0,
+                    nearestEnemy ? nearestEnemy.health / nearestEnemy.maxHealth : 0,
+                    
+                    // Second enemy (7-8)
+                    secondEnemy ? (secondEnemy.x - this.x) / GRID_SIZE : 0,
+                    secondEnemy ? (secondEnemy.y - this.y) / GRID_SIZE : 0,
+                    
+                    // Nearest friendly (9-11)
+                    nearestFriend ? (nearestFriend.x - this.x) / GRID_SIZE : 0,
+                    nearestFriend ? (nearestFriend.y - this.y) / GRID_SIZE : 0,
+                    nearestFriend ? nearestFriend.health / nearestFriend.maxHealth : 0,
+                    
+                    // Second friendly (12-13)
+                    secondFriend ? (secondFriend.x - this.x) / GRID_SIZE : 0,
+                    secondFriend ? (secondFriend.y - this.y) / GRID_SIZE : 0,
+                    
+                    // Environment (14-15)
+                    envData.powerUps,
+                    healthAdvantage
+                ];
+            }
+            
+            distanceTo(other) {
+                return Math.sqrt(Math.pow(other.x - this.x, 2) + Math.pow(other.y - this.y, 2));
+            }
+            
+            scanEnvironment(env) {
+                let obstacles = 0;
+                let powerUps = 0;
+                
+                for (let dx = -this.sensorRange; dx <= this.sensorRange; dx++) {
+                    for (let dy = -this.sensorRange; dy <= this.sensorRange; dy++) {
+                        const x = this.x + dx;
+                        const y = this.y + dy;
+                        
+                        if (x >= 0 && x < GRID_SIZE && y >= 0 && y < GRID_SIZE) {
+                            const cell = env[y][x];
+                            const distance = Math.sqrt(dx * dx + dy * dy);
+                            
+                            if (cell === ENV_TYPES.OBSTACLE) {
+                                obstacles += (this.sensorRange + 1 - distance) / (this.sensorRange + 1);
+                            } else if (cell >= ENV_TYPES.HEALTH_BOOST) {
+                                powerUps += (this.sensorRange + 1 - distance) / (this.sensorRange + 1);
+                            }
+                        }
+                    }
+                }
+                
+                return {
+                    obstacles: Math.min(1, obstacles / 5),
+                    powerUps: Math.min(1, powerUps / 3)
+                };
+            }
+            
+            applyEnvironmentEffects(env) {
+                const cell = env[this.y][this.x];
+                
+                switch(cell) {
+                    case ENV_TYPES.HEALTH_BOOST:
+                        this.health = Math.min(this.maxHealth, this.health + 15);
+                        env[this.y][this.x] = ENV_TYPES.EMPTY;
+                        break;
+                    case ENV_TYPES.ENERGY_BOOST:
+                        this.energy = Math.min(100, this.energy + 30);
+                        env[this.y][this.x] = ENV_TYPES.EMPTY;
+                        break;
+                    case ENV_TYPES.SPEED_BOOST:
+                        this.tempEffects.speed = Math.min(2, this.tempEffects.speed + 0.5);
+                        env[this.y][this.x] = ENV_TYPES.EMPTY;
+                        break;
+                    case ENV_TYPES.ATTACK_BOOST:
+                        this.tempEffects.attack = Math.min(2, this.tempEffects.attack + 0.5);
+                        env[this.y][this.x] = ENV_TYPES.EMPTY;
+                        break;
+                }
+            }
+            
+            selectAction(outputs) {
+                const temperature = 0.5;
+                const expValues = outputs.map(o => Math.exp(o / temperature));
+                const sumExp = expValues.reduce((a, b) => a + b, 0);
+                const probs = expValues.map(v => v / sumExp);
+                
+                const rand = Math.random();
+                let cumProb = 0;
+                for (let i = 0; i < probs.length; i++) {
+                    cumProb += probs[i];
+                    if (rand < cumProb) return i;
+                }
+                
+                return outputs.indexOf(Math.max(...outputs));
+            }
+            
+            executeAction(action, env, enemies, friendlies, obs) {
+                const speed = this.tempEffects.speed;
+                const aliveEnemies = enemies.filter(e => e.alive);
+                const aliveFriendlies = friendlies.filter(f => f.alive && f.id !== this.id);
+                
+                switch(action) {
+                    case ACTIONS.MOVE_UP:
+                        this.targetY = Math.max(0, this.y - Math.ceil(speed));
+                        break;
+                    case ACTIONS.MOVE_DOWN:
+                        this.targetY = Math.min(GRID_SIZE - 1, this.y + Math.ceil(speed));
+                        break;
+                    case ACTIONS.MOVE_LEFT:
+                        this.targetX = Math.max(0, this.x - Math.ceil(speed));
+                        break;
+                    case ACTIONS.MOVE_RIGHT:
+                        this.targetX = Math.min(GRID_SIZE - 1, this.x + Math.ceil(speed));
+                        break;
+                    case ACTIONS.ATTACK:
+                        this.attack(aliveEnemies);
+                        break;
+                    case ACTIONS.DEFEND:
+                        this.tempEffects.defense = Math.min(2, this.tempEffects.defense + 0.3);
+                        this.energy = Math.max(0, this.energy - 8);
+                        break;
+                    case ACTIONS.CHARGE:
+                        this.energy = Math.min(100, this.energy + 15);
+                        break;
+                    case ACTIONS.BOOST:
+                        this.tempEffects.speed = Math.min(2.5, this.tempEffects.speed + 0.3);
+                        this.energy = Math.max(0, this.energy - 12);
+                        break;
+                    case ACTIONS.MOVE_TO_FRIEND:
+                        if (aliveFriendlies.length > 0) {
+                            const nearest = aliveFriendlies.reduce((a, b) => 
+                                this.distanceTo(a) < this.distanceTo(b) ? a : b);
+                            this.targetX = nearest.x;
+                            this.targetY = nearest.y;
+                        }
+                        break;
+                    case ACTIONS.MOVE_TO_ENEMY:
+                        if (aliveEnemies.length > 0) {
+                            const nearest = aliveEnemies.reduce((a, b) => 
+                                this.distanceTo(a) < this.distanceTo(b) ? a : b);
+                            this.targetX = nearest.x;
+                            this.targetY = nearest.y;
+                        }
+                        break;
+                }
+                
+                if (this.x !== this.targetX || this.y !== this.targetY) {
+                    this.moveTowardsTarget(obs, env, [...enemies, ...friendlies]);
+                }
+            }
+            
+            moveTowardsTarget(obs, env, allRobots) {
+                const dx = Math.sign(this.targetX - this.x);
+                const dy = Math.sign(this.targetY - this.y);
+                
+                const moves = [];
+                if (dx !== 0 && this.canMoveTo(this.x + dx, this.y, obs, env, allRobots)) {
+                    moves.push({x: this.x + dx, y: this.y});
+                }
+                if (dy !== 0 && this.canMoveTo(this.x, this.y + dy, obs, env, allRobots)) {
+                    moves.push({x: this.x, y: this.y + dy});
+                }
+                
+                if (moves.length > 0) {
+                    const move = moves[Math.floor(Math.random() * moves.length)];
+                    this.x = move.x;
+                    this.y = move.y;
+                    this.actionSuccess = true;
+                } else if (dx !== 0 && dy !== 0 && this.canMoveTo(this.x + dx, this.y + dy, obs, env, allRobots)) {
+                    this.x += dx;
+                    this.y += dy;
+                    this.actionSuccess = true;
+                } else {
+                    this.actionSuccess = false;
+                    this.targetX = this.x;
+                    this.targetY = this.y;
+                }
+            }
+            
+            canMoveTo(x, y, obs, env, allRobots) {
+                if (x < 0 || x >= GRID_SIZE || y < 0 || y >= GRID_SIZE) return false;
+                if (env[y][x] === ENV_TYPES.OBSTACLE) return false;
+                
+                for (let o of obs) {
+                    if (x >= o.x && x < o.x + o.width && y >= o.y && y < o.y + o.height) {
+                        return false;
+                    }
+                }
+                
+                // Don't collide with other robots
+                for (let robot of allRobots) {
+                    if (robot.id !== this.id && robot.alive && robot.x === x && robot.y === y) {
+                        return false;
+                    }
+                }
+                
+                return true;
+            }
+            
+            attack(enemies) {
+                if (this.energy < 12 || enemies.length === 0) {
+                    this.actionSuccess = false;
+                    return;
+                }
+                
+                // Find nearest enemy in range
+                let target = null;
+                let minDist = Infinity;
+                
+                for (let enemy of enemies) {
+                    const dist = this.distanceTo(enemy);
+                    if (dist <= this.attackRange && dist < minDist) {
+                        target = enemy;
+                        minDist = dist;
+                    }
+                }
+                
+                if (target) {
+                    const attackPower = (this.baseAttack + Math.random() * 8) * this.tempEffects.attack;
+                    const finalDamage = Math.max(1, attackPower / target.tempEffects.defense);
+                    
+                    target.takeDamage(finalDamage, this);
+                    this.energy = Math.max(0, this.energy - 12);
+                    this.actionSuccess = true;
+                    
+                    explosions.push({
+                        x: target.x,
+                        y: target.y,
+                        life: 25,
+                        maxLife: 25
+                    });
+                } else {
+                    this.actionSuccess = false;
+                }
+            }
+            
+            takeDamage(damage, attacker) {
+                const actualDamage = Math.max(1, damage - (this.tempEffects.defense - 1) * 5);
+                this.health = Math.max(0, this.health - actualDamage);
+                
+                if (this.health <= 0) {
+                    this.alive = false;
+                    this.deaths++;
+                    if (attacker) attacker.kills++;
+                }
+            }
+            
+            learnFromResult(action, env, enemies, friendlies) {
+                let reward = 0;
+                
+                if (this.actionSuccess) reward += 0.1;
+                
+                // Reward for health advantage
+                const aliveEnemies = enemies.filter(e => e.alive);
+                const aliveFriendlies = friendlies.filter(f => f.alive);
+                
+                if (aliveEnemies.length > 0) {
+                    const avgEnemyHealth = aliveEnemies.reduce((s, e) => s + e.health, 0) / aliveEnemies.length;
+                    reward += (this.health - avgEnemyHealth) / this.maxHealth * 0.15;
+                }
+                
+                // Reward for attacking successfully
+                if (action === ACTIONS.ATTACK && this.actionSuccess) {
+                    reward += 0.3;
+                }
+                
+                // Reward for being near friendlies (cooperation)
+                if (aliveFriendlies.length > 0) {
+                    const nearestFriendDist = Math.min(...aliveFriendlies.map(f => this.distanceTo(f)));
+                    if (nearestFriendDist < 5) {
+                        reward += 0.05 * this.cooperationBias;
+                    }
+                }
+                
+                // Penalize getting hit
+                if (this.health < this.maxHealth * 0.3) {
+                    reward -= 0.1;
+                }
+                
+                const targets = this.previousOutputs.slice();
+                targets[action] = Math.max(0, Math.min(1, targets[action] + reward));
+                
+                this.brain.backward(targets);
+            }
+            
+            draw() {
+                if (!this.alive) return;
+                
+                const color = this.team === 'red' ? '#ff4444' : '#44aaff';
+                const centerX = this.x * CELL_SIZE + CELL_SIZE / 2;
+                const centerY = this.y * CELL_SIZE + CELL_SIZE / 2;
+                
+                // Selection highlight
+                if (selectedRobotForView && selectedRobotForView.id === this.id) {
+                    ctx.strokeStyle = '#ffff00';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(centerX, centerY, CELL_SIZE * 0.6, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+                
+                // Body
+                ctx.fillStyle = color;
+                ctx.strokeStyle = this.health > this.maxHealth * 0.5 ? '#fff' : '#ff0';
+                ctx.lineWidth = 2;
+                
+                let size = CELL_SIZE * 0.35;
+                if (this.health < this.maxHealth * 0.3) {
+                    size *= (1 + Math.sin(Date.now() * 0.01) * 0.2);
+                }
+                
+                // Core
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                
+                // Head
+                ctx.beginPath();
+                ctx.arc(centerX, centerY - CELL_SIZE * 0.25, size * 0.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                
+                // Arms
+                ctx.beginPath();
+                ctx.arc(centerX - CELL_SIZE * 0.3, centerY, size * 0.3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.arc(centerX + CELL_SIZE * 0.3, centerY, size * 0.3, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Effect indicators
+                if (this.tempEffects.speed > 1.2) {
+                    ctx.strokeStyle = '#0f0';
+                    ctx.lineWidth = 2;
+                    ctx.setLineDash([3, 3]);
+                    ctx.beginPath();
+                    ctx.arc(centerX, centerY, size + 6, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                }
+                if (this.tempEffects.attack > 1.2) {
+                    ctx.fillStyle = '#f00';
+                    ctx.fillRect(centerX - 2, centerY - size - 8, 4, 8);
+                }
+                if (this.tempEffects.defense > 1.2) {
+                    ctx.strokeStyle = '#00f';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(centerX, centerY, size + 3, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+                
+                // Health bar above robot
+                const barWidth = CELL_SIZE * 0.8;
+                const barHeight = 4;
+                const barX = centerX - barWidth / 2;
+                const barY = centerY - size - 15;
+                
+                ctx.fillStyle = '#333';
+                ctx.fillRect(barX, barY, barWidth, barHeight);
+                ctx.fillStyle = color;
+                ctx.fillRect(barX, barY, barWidth * (this.health / this.maxHealth), barHeight);
+                
+                // Name
+                ctx.fillStyle = '#fff';
+                ctx.font = '9px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(this.name, centerX, centerY + size + 12);
+            }
+            
+            serialize() {
+                return {
+                    name: this.name,
+                    team: this.team,
+                    id: this.id,
+                    baseHealth: this.baseHealth,
+                    baseAttack: this.baseAttack,
+                    attackRange: this.attackRange,
+                    sensorRange: this.sensorRange,
+                    hiddenNeurons: this.hiddenNeurons,
+                    cooperationBias: this.cooperationBias,
+                    wins: this.wins,
+                    kills: this.kills,
+                    deaths: this.deaths,
+                    brain: this.brain.serialize()
+                };
+            }
+            
+            static deserialize(data) {
+                const robot = new Robot(data.name, data.team, {
+                    baseHealth: data.baseHealth,
+                    baseAttack: data.baseAttack,
+                    attackRange: data.attackRange,
+                    sensorRange: data.sensorRange,
+                    hiddenNeurons: data.hiddenNeurons,
+                    cooperationBias: data.cooperationBias
+                });
+                robot.id = data.id;
+                robot.wins = data.wins || 0;
+                robot.kills = data.kills || 0;
+                robot.deaths = data.deaths || 0;
+                robot.brain = NeuralNetwork.deserialize(data.brain);
+                return robot;
+            }
+        }
+        
+        // ==================== GAME FUNCTIONS ====================
+        function setPhase(phase) {
+            document.querySelectorAll('.game-phase').forEach(p => p.classList.remove('active'));
+            document.getElementById(phase + 'Phase').classList.add('active');
+            currentState = phase;
+        }
+        
+        function startNewGame() {
+            teamCredits = { red: 500, blue: 500 };
+            
+            const redNames = ['Crimson', 'Scarlet', 'Ruby'];
+            const blueNames = ['Azure', 'Cobalt', 'Sapphire'];
+            
+            teamRed = redNames.map(name => new Robot(name, 'red'));
+            teamBlue = blueNames.map(name => new Robot(name, 'blue'));
+            
+            updateCreditsDisplay();
+            renderTeamRosters();
+            setPhase('setup');
+        }
+        
+        function returnToMenu() {
+            setPhase('menu');
+        }
+        
+        function showTutorial() {
+            document.getElementById('tutorialModal').style.display = 'block';
+        }
+        
+        function closeTutorial() {
+            document.getElementById('tutorialModal').style.display = 'none';
+        }
+        
+        function updateCreditsDisplay() {
+            document.getElementById('redCreditsDisplay').textContent = teamCredits.red;
+            document.getElementById('blueCreditsDisplay').textContent = teamCredits.blue;
+        }
+        
+        function renderTeamRosters() {
+            renderTeamRoster('Red', teamRed, 'red');
+            renderTeamRoster('Blue', teamBlue, 'blue');
+        }
+        
+        function renderTeamRoster(teamName, team, teamKey) {
+            const container = document.getElementById(`team${teamName}Roster`);
+            container.innerHTML = '';
+            
+            team.forEach((robot, index) => {
+                const card = document.createElement('div');
+                card.className = 'robot-card';
+                card.onclick = () => selectRobotForEdit(teamKey, index);
+                
+                card.innerHTML = `
+                    <div class="robot-name">${robot.name}</div>
+                    <div class="robot-stats">
+                        <div>❤️ ${robot.baseHealth}</div>
+                        <div>⚔️ ${robot.baseAttack}</div>
+                        <div>🎯 ${robot.attackRange}</div>
+                        <div>👁️ ${robot.sensorRange}</div>
+                        <div>🧠 ${robot.hiddenNeurons}</div>
+                        <div>🤝 ${robot.cooperationBias.toFixed(1)}</div>
+                    </div>
+                    <div class="stat-bar">
+                        <div class="stat-fill" style="width: ${robot.baseHealth / 2}%; background: ${teamKey === 'red' ? '#ff4444' : '#44aaff'};"></div>
+                    </div>
+                    <div style="font-size: 0.75em; opacity: 0.7; margin-top: 5px;">
+                        W:${robot.wins} K:${robot.kills} D:${robot.deaths}
+                    </div>
+                `;
+                
+                container.appendChild(card);
+            });
+        }
+        
+        // Workshop State
+        let selectedWeight = null;
+        
+        function selectRobotForEdit(team, index) {
+            const robot = team === 'red' ? teamRed[index] : teamBlue[index];
+            editingRobot = { team, index, robot };
+            
+            originalRobotState = {
+                hiddenNeurons: robot.hiddenNeurons,
+                learningRate: robot.brain.learningRate,
+                momentum: robot.brain.momentumFactor,
+                baseHealth: robot.baseHealth,
+                baseAttack: robot.baseAttack,
+                attackRange: robot.attackRange,
+                sensorRange: robot.sensorRange,
+                cooperationBias: robot.cooperationBias
+            };
+            
+            document.querySelectorAll('.robot-card').forEach(c => c.classList.remove('editing'));
+            
+            document.getElementById('customizePanel').style.display = 'block';
+            document.getElementById('customizeRobotName').textContent = `${robot.name} (${team.toUpperCase()})`;
+            document.getElementById('customizeTeamCredits').innerHTML = 
+                `Team Budget: <span style="color: ${team === 'red' ? '#ff4444' : '#44aaff'}">${teamCredits[team]} 💰</span>`;
+            
+            document.getElementById('upgradeNeurons').value = robot.hiddenNeurons;
+            document.getElementById('upgradeLR').value = robot.brain.learningRate * 100;
+            document.getElementById('upgradeMomentum').value = robot.brain.momentumFactor * 100;
+            document.getElementById('upgradeHealth').value = robot.baseHealth;
+            document.getElementById('upgradeAttack').value = robot.baseAttack;
+            document.getElementById('upgradeRange').value = robot.attackRange;
+            document.getElementById('upgradeSensor').value = robot.sensorRange;
+            document.getElementById('upgradeCooperation').value = robot.cooperationBias * 100;
+            
+            updateUpgradePreview();
+            initWorkshopCanvas();
+        }
+        
+        function initWorkshopCanvas() {
+            const canvas = document.getElementById('workshopCanvas');
+            const ctx = canvas.getContext('2d');
+            
+            visualizer.draw(ctx, editingRobot.robot.brain, canvas.width, canvas.height, null, null, null, true);
+            
+            canvas.onclick = (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                const connection = visualizer.getClosestConnection(x, y, editingRobot.robot.brain, canvas.width, canvas.height);
+                
+                if (connection) {
+                    selectedWeight = connection;
+                    showWeightControl(connection);
+                }
+            };
+        }
+        
+        function showWeightControl(connection) {
+            document.getElementById('weightInstruction').style.display = 'none';
+            document.getElementById('weightControlPanel').style.display = 'block';
+            
+            const layerName = connection.layer === 1 ? 'Input → Hidden' : 'Hidden → Output';
+            document.getElementById('weightLabel').textContent = `${layerName} [${connection.i}:${connection.j}]`;
+            document.getElementById('weightDisplayValue').textContent = connection.val.toFixed(3);
+        }
+        
+        function adjustSelectedWeight(delta) {
+            if (!selectedWeight || !editingRobot) return;
+            
+            let val = selectedWeight.val + delta;
+            val = Math.max(-5, Math.min(5, val)); // Clamp
+            
+            if (selectedWeight.layer === 1) {
+                editingRobot.robot.brain.weights1[selectedWeight.i][selectedWeight.j] = val;
+            } else {
+                editingRobot.robot.brain.weights2[selectedWeight.i][selectedWeight.j] = val;
+            }
+            
+            selectedWeight.val = val;
+            document.getElementById('weightDisplayValue').textContent = val.toFixed(3);
+            
+            // Redraw
+            const canvas = document.getElementById('workshopCanvas');
+            visualizer.draw(canvas.getContext('2d'), editingRobot.robot.brain, canvas.width, canvas.height, null, null, null, true);
+        }
+        
+        function resetSelectedWeight() {
+            if (!selectedWeight) return;
+            adjustSelectedWeight(-selectedWeight.val);
+        }
+        
+        function updateUpgradePreview() {
+            if (!editingRobot) return;
+            
+            const neurons = parseInt(document.getElementById('upgradeNeurons').value);
+            const lr = parseInt(document.getElementById('upgradeLR').value) / 100;
+            const momentum = parseInt(document.getElementById('upgradeMomentum').value) / 100;
+            const health = parseInt(document.getElementById('upgradeHealth').value);
+            const attack = parseInt(document.getElementById('upgradeAttack').value);
+            const range = parseInt(document.getElementById('upgradeRange').value);
+            const sensor = parseInt(document.getElementById('upgradeSensor').value);
+            const cooperation = parseInt(document.getElementById('upgradeCooperation').value) / 100;
+            
+            document.getElementById('neuronsValue').textContent = neurons;
+            document.getElementById('lrValue').textContent = lr.toFixed(2);
+            document.getElementById('momentumValue').textContent = momentum.toFixed(2);
+            document.getElementById('healthValue').textContent = health;
+            document.getElementById('attackValue').textContent = attack;
+            document.getElementById('rangeValue').textContent = range;
+            document.getElementById('sensorValue').textContent = sensor;
+            document.getElementById('cooperationValue').textContent = cooperation.toFixed(2);
+            
+            const neuronsCost = Math.max(0, (neurons - originalRobotState.hiddenNeurons) * 20);
+            const lrCost = Math.abs(lr - originalRobotState.learningRate) > 0.01 ? 15 : 0;
+            const momentumCost = Math.abs(momentum - originalRobotState.momentum) > 0.01 ? 10 : 0;
+            const healthCost = Math.max(0, (health - originalRobotState.baseHealth) * 2);
+            const attackCost = Math.max(0, (attack - originalRobotState.baseAttack) * 6);
+            const rangeCost = Math.max(0, (range - originalRobotState.attackRange) * 25);
+            const sensorCost = Math.max(0, (sensor - originalRobotState.sensorRange) * 20);
+            const cooperationCost = Math.abs(cooperation - originalRobotState.cooperationBias) > 0.01 ? 10 : 0;
+            
+            document.getElementById('neuronsCost').textContent = `Cost: ${neuronsCost} 💰`;
+            document.getElementById('lrCost').textContent = `Cost: ${lrCost} 💰`;
+            document.getElementById('momentumCost').textContent = `Cost: ${momentumCost} 💰`;
+            document.getElementById('healthCost').textContent = `Cost: ${healthCost} 💰`;
+            document.getElementById('attackCost').textContent = `Cost: ${attackCost} 💰`;
+            document.getElementById('rangeCost').textContent = `Cost: ${rangeCost} 💰`;
+            document.getElementById('sensorCost').textContent = `Cost: ${sensorCost} 💰`;
+            document.getElementById('cooperationCost').textContent = `Cost: ${cooperationCost} 💰`;
+            
+            const totalCost = neuronsCost + lrCost + momentumCost + healthCost + attackCost + rangeCost + sensorCost + cooperationCost;
+            const teamBudget = teamCredits[editingRobot.team];
+            
+            document.getElementById('totalUpgradeCost').textContent = `${totalCost} 💰`;
+            document.getElementById('totalUpgradeCost').style.color = totalCost > teamBudget ? '#ff4444' : '#f5af19';
+        }
+        
+        function applyUpgrades() {
+            if (!editingRobot) return;
+            
+            const neurons = parseInt(document.getElementById('upgradeNeurons').value);
+            const lr = parseInt(document.getElementById('upgradeLR').value) / 100;
+            const momentum = parseInt(document.getElementById('upgradeMomentum').value) / 100;
+            const health = parseInt(document.getElementById('upgradeHealth').value);
+            const attack = parseInt(document.getElementById('upgradeAttack').value);
+            const range = parseInt(document.getElementById('upgradeRange').value);
+            const sensor = parseInt(document.getElementById('upgradeSensor').value);
+            const cooperation = parseInt(document.getElementById('upgradeCooperation').value) / 100;
+            
+            const neuronsCost = Math.max(0, (neurons - originalRobotState.hiddenNeurons) * 20);
+            const lrCost = Math.abs(lr - originalRobotState.learningRate) > 0.01 ? 15 : 0;
+            const momentumCost = Math.abs(momentum - originalRobotState.momentum) > 0.01 ? 10 : 0;
+            const healthCost = Math.max(0, (health - originalRobotState.baseHealth) * 2);
+            const attackCost = Math.max(0, (attack - originalRobotState.baseAttack) * 6);
+            const rangeCost = Math.max(0, (range - originalRobotState.attackRange) * 25);
+            const sensorCost = Math.max(0, (sensor - originalRobotState.sensorRange) * 20);
+            const cooperationCost = Math.abs(cooperation - originalRobotState.cooperationBias) > 0.01 ? 10 : 0;
+            const totalCost = neuronsCost + lrCost + momentumCost + healthCost + attackCost + rangeCost + sensorCost + cooperationCost;
+            
+            if (totalCost > teamCredits[editingRobot.team]) {
+                alert('Not enough credits!');
+                return;
+            }
+            
+            teamCredits[editingRobot.team] -= totalCost;
+            updateCreditsDisplay();
+            
+            const robot = editingRobot.robot;
+            
+            if (neurons !== robot.hiddenNeurons) {
+                robot.brain.resize(neurons);
+                robot.hiddenNeurons = neurons;
+            }
+            robot.brain.learningRate = lr;
+            robot.brain.momentumFactor = momentum;
+            robot.baseHealth = health;
+            robot.baseAttack = attack;
+            robot.attackRange = range;
+            robot.sensorRange = sensor;
+            robot.cooperationBias = cooperation;
+            
+            cancelCustomize();
+            renderTeamRosters();
+        }
+        
+        function cancelCustomize() {
+            document.getElementById('customizePanel').style.display = 'none';
+            document.getElementById('weightInstruction').style.display = 'block';
+            document.getElementById('weightControlPanel').style.display = 'none';
+            document.querySelectorAll('.robot-card').forEach(c => c.classList.remove('editing'));
+            editingRobot = null;
+            originalRobotState = null;
+            selectedWeight = null;
+        }
+        
+        function randomizeWeights() {
+            if (!editingRobot) return;
+            
+            if (teamCredits[editingRobot.team] < 30) {
+                alert('Need 30 credits to randomize!');
+                return;
+            }
+            
+            teamCredits[editingRobot.team] -= 30;
+            updateCreditsDisplay();
+            editingRobot.robot.brain.initializeWeights();
+            
+            // Redraw
+            const canvas = document.getElementById('workshopCanvas');
+            visualizer.draw(canvas.getContext('2d'), editingRobot.robot.brain, canvas.width, canvas.height, null, null, null, true);
+        }
+        
+        function startBattle() {
+            cancelCustomize();
+            
+            canvas = document.getElementById('canvas');
+            ctx = canvas.getContext('2d');
+            CELL_SIZE = canvas.width / GRID_SIZE;
+            
+            initializeEnvironment();
+            
+            // Reset and position robots
+            teamRed.forEach((robot, i) => {
+                robot.resetForBattle();
+                robot.setPosition(3 + i * 2, 3 + i * 3);
+            });
+            
+            teamBlue.forEach((robot, i) => {
+                robot.resetForBattle();
+                robot.setPosition(GRID_SIZE - 4 - i * 2, GRID_SIZE - 4 - i * 3);
+            });
+            
+            isPaused = false;
+            battleOver = false;
+            selectedRobotForView = null;
+            
+            setPhase('battle');
+            requestAnimationFrame(battleLoop);
+        }
+        
+        function initializeEnvironment() {
+            environment = [];
+            obstacles = [];
+            explosions = [];
+            
+            for (let y = 0; y < GRID_SIZE; y++) {
+                environment[y] = [];
+                for (let x = 0; x < GRID_SIZE; x++) {
+                    environment[y][x] = ENV_TYPES.EMPTY;
+                }
+            }
+            
+            // Walls
+            createWall(8, 5, 2, 8);
+            createWall(20, 17, 2, 8);
+            createWall(12, 22, 8, 2);
+            createWall(10, 6, 5, 2);
+            createWall(15, 10, 2, 5);
+            createWall(13, 15, 5, 2);
+            
+            // Center obstacles
+            createWall(13, 13, 4, 4);
+            
+            placePowerUps();
+        }
+        
+        function createWall(x, y, width, height) {
+            for (let wy = y; wy < y + height; wy++) {
+                for (let wx = x; wx < x + width; wx++) {
+                    if (wy >= 0 && wy < GRID_SIZE && wx >= 0 && wx < GRID_SIZE) {
+                        environment[wy][wx] = ENV_TYPES.OBSTACLE;
+                    }
+                }
+            }
+            obstacles.push({x, y, width, height});
+        }
+        
+        function placePowerUps() {
+            const types = [ENV_TYPES.HEALTH_BOOST, ENV_TYPES.ENERGY_BOOST, ENV_TYPES.SPEED_BOOST, ENV_TYPES.ATTACK_BOOST];
+            
+            // Strategic positions
+            const positions = [
+                {x: 5, y: 15}, {x: 15, y: 5},
+                {x: 25, y: 15}, {x: 15, y: 25},
+                {x: 3, y: 27}, {x: 27, y: 3},
+                {x: 10, y: 10}, {x: 20, y: 20},
+                {x: 20, y: 10}, {x: 10, y: 20}
+            ];
+            
+            positions.forEach((pos, i) => {
+                if (environment[pos.y][pos.x] === ENV_TYPES.EMPTY) {
+                    environment[pos.y][pos.x] = types[i % types.length];
+                }
+            });
+            
+            // Random powerups
+            for (let i = 0; i < 12; i++) {
+                let x, y, attempts = 0;
+                do {
+                    x = Math.floor(Math.random() * GRID_SIZE);
+                    y = Math.floor(Math.random() * GRID_SIZE);
+                    attempts++;
+                } while (environment[y][x] !== ENV_TYPES.EMPTY && attempts < 50);
+                
+                if (attempts < 50) {
+                    environment[y][x] = types[Math.floor(Math.random() * types.length)];
+                }
+            }
+        }
+        
+        let lastTime = 0;
+        function battleLoop(currentTime) {
+            if (currentState !== 'battle') return;
+            
+            if (!isPaused && !battleOver) {
+                const deltaTime = currentTime - lastTime;
+                
+                if (deltaTime > 80) {
+                    updateBattle();
+                    lastTime = currentTime;
+                }
+            }
+            
+            drawBattle();
+            updateBattleUI();
+            
+            requestAnimationFrame(battleLoop);
+        }
+        
+        function updateBattle() {
+            // Update all robots
+            teamRed.forEach(robot => {
+                robot.update(environment, teamBlue, teamRed, obstacles);
+            });
+            
+            teamBlue.forEach(robot => {
+                robot.update(environment, teamRed, teamBlue, obstacles);
+            });
+            
+            // Update explosions
+            explosions = explosions.filter(exp => {
+                exp.life--;
+                return exp.life > 0;
+            });
+            
+            // Check win condition
+            const redAlive = teamRed.filter(r => r.alive).length;
+            const blueAlive = teamBlue.filter(r => r.alive).length;
+            
+            if (redAlive === 0 || blueAlive === 0) {
+                endBattle();
+            }
+        }
+        
+        function drawBattle() {
+            ctx.fillStyle = '#0a0a0a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Grid
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i <= GRID_SIZE; i++) {
+                ctx.beginPath();
+                ctx.moveTo(i * CELL_SIZE, 0);
+                ctx.lineTo(i * CELL_SIZE, canvas.height);
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.moveTo(0, i * CELL_SIZE);
+                ctx.lineTo(canvas.width, i * CELL_SIZE);
+                ctx.stroke();
+            }
+            
+            // Environment cells
+            for (let y = 0; y < GRID_SIZE; y++) {
+                for (let x = 0; x < GRID_SIZE; x++) {
+                    const cell = environment[y][x];
+                    if (cell !== ENV_TYPES.EMPTY) {
+                        drawEnvironmentCell(x, y, cell);
+                    }
+                }
+            }
+            
+            // Obstacles 3D
+            ctx.fillStyle = '#555';
+            ctx.strokeStyle = '#777';
+            ctx.lineWidth = 2;
+            for (let obs of obstacles) {
+                ctx.fillRect(obs.x * CELL_SIZE + 2, obs.y * CELL_SIZE + 2,
+                           obs.width * CELL_SIZE - 4, obs.height * CELL_SIZE - 4);
+                ctx.strokeRect(obs.x * CELL_SIZE + 2, obs.y * CELL_SIZE + 2,
+                             obs.width * CELL_SIZE - 4, obs.height * CELL_SIZE - 4);
+            }
+            
+            // Draw friendly connections for selected robot
+            if (selectedRobotForView && selectedRobotForView.alive) {
+                const friends = selectedRobotForView.team === 'red' ? teamRed : teamBlue;
+                ctx.strokeStyle = 'rgba(0, 255, 0, 0.3)';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([5, 5]);
+                
+                friends.forEach(friend => {
+                    if (friend.id !== selectedRobotForView.id && friend.alive) {
+                        ctx.beginPath();
+                        ctx.moveTo(selectedRobotForView.x * CELL_SIZE + CELL_SIZE/2, 
+                                  selectedRobotForView.y * CELL_SIZE + CELL_SIZE/2);
+                        ctx.lineTo(friend.x * CELL_SIZE + CELL_SIZE/2, 
+                                  friend.y * CELL_SIZE + CELL_SIZE/2);
+                        ctx.stroke();
+                    }
+                });
+                ctx.setLineDash([]);
+            }
+            
+            // Explosions
+            explosions.forEach(exp => {
+                const alpha = exp.life / exp.maxLife;
+                ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+                ctx.beginPath();
+                ctx.arc(exp.x * CELL_SIZE + CELL_SIZE/2, exp.y * CELL_SIZE + CELL_SIZE/2,
+                       (1 - alpha) * 25, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            
+            // Robots
+            teamRed.forEach(r => r.draw());
+            teamBlue.forEach(r => r.draw());
+        }
+        
+        function drawEnvironmentCell(x, y, type) {
+            const centerX = x * CELL_SIZE + CELL_SIZE / 2;
+            const centerY = y * CELL_SIZE + CELL_SIZE / 2;
+            
+            const configs = {
+                [ENV_TYPES.OBSTACLE]: { color: '#555', emoji: '' },
+                [ENV_TYPES.HEALTH_BOOST]: { color: '#ff69b4', emoji: '❤️' },
+                [ENV_TYPES.ENERGY_BOOST]: { color: '#ffff00', emoji: '⚡' },
+                [ENV_TYPES.SPEED_BOOST]: { color: '#00ff00', emoji: '🟢' },
+                [ENV_TYPES.ATTACK_BOOST]: { color: '#ff00ff', emoji: '🟣' }
+            };
+            
+            const config = configs[type];
+            if (!config || type === ENV_TYPES.OBSTACLE) return;
+            
+            ctx.save();
+            ctx.fillStyle = config.color;
+            ctx.globalAlpha = 0.7 + Math.sin(Date.now() * 0.005) * 0.3;
+            
+            const radius = CELL_SIZE * 0.25 * (1 + Math.sin(Date.now() * 0.008) * 0.15);
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.globalAlpha = 1;
+            ctx.font = `${CELL_SIZE * 0.35}px Arial`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(config.emoji, centerX, centerY);
+            ctx.restore();
+        }
+        
+        function updateBattleUI() {
+            const redAlive = teamRed.filter(r => r.alive).length;
+            const blueAlive = teamBlue.filter(r => r.alive).length;
+            
+            document.getElementById('redAlive').textContent = redAlive;
+            document.getElementById('blueAlive').textContent = blueAlive;
+            document.getElementById('learningStatus').textContent = learningEnabled ? 'ON' : 'OFF';
+            
+            // Update team battle info
+            updateTeamBattleInfo('red', teamRed);
+            updateTeamBattleInfo('blue', teamBlue);
+            
+            // Update The Neural Feeds (Right Column)
+            updateNeuralFeeds();
+        }
+
+        function updateNeuralFeeds() {
+            // Find Lead Red
+            const aliveRed = teamRed.filter(r => r.alive);
+            aliveRed.sort((a, b) => (b.kills - a.kills) || (b.health - a.health));
+            const leadRed = aliveRed.length > 0 ? aliveRed[0] : null;
+
+            // Find Lead Blue
+            const aliveBlue = teamBlue.filter(r => r.alive);
+            aliveBlue.sort((a, b) => (b.kills - a.kills) || (b.health - a.health));
+            const leadBlue = aliveBlue.length > 0 ? aliveBlue[0] : null;
+
+            // Render Red Feed
+            renderFeed('red', leadRed);
+
+            // Render Blue Feed
+            renderFeed('blue', leadBlue);
+        }
+
+        function renderFeed(team, robot) {
+            const canvas = document.getElementById(`${team}FeedCanvas`);
+            const ctx = canvas.getContext('2d');
+            const nameLabel = document.getElementById(`${team}FeedName`);
+            
+            if (robot && robot.brain.hidden && robot.brain.outputs) {
+                nameLabel.textContent = `${robot.name} (K:${robot.kills})`;
+                visualizer.draw(
+                    ctx,
+                    robot.brain,
+                    canvas.width,
+                    canvas.height,
+                    robot.lastInputs,
+                    robot.brain.hidden,
+                    robot.brain.outputs
+                );
+            } else {
+                nameLabel.textContent = "SIGNAL LOST";
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+                ctx.font = '16px monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText("NO DATA", canvas.width/2, canvas.height/2);
+            }
+        }
+        
+        function updateTeamBattleInfo(team, robots) {
+            const container = document.getElementById(`${team}TeamBattleInfo`);
+            container.innerHTML = '';
+            
+            robots.forEach(robot => {
+                const card = document.createElement('div');
+                card.className = `robot-battle-card ${robot.alive ? '' : 'defeated'} ${selectedRobotForView?.id === robot.id ? 'selected' : ''}`;
+                card.onclick = () => { 
+                    selectedRobotForView = robot.alive ? robot : null; 
+                    updateBattleUI();
+                };
+                
+                card.innerHTML = `
+                    <div style="display: flex; justify-content: space-between;">
+                        <strong>${robot.name}</strong>
+                        <span>${robot.alive ? '🟢' : '💀'}</span>
+                    </div>
+                    <div class="health-bar">
+                        <div class="health-fill" style="width: ${(robot.health / robot.maxHealth) * 100}%"></div>
+                        <span class="health-text">${Math.round(robot.health)}/${robot.maxHealth}</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; font-size: 0.8em;">
+                        <span>⚡${Math.round(robot.energy)}</span>
+                        <span>K:${robot.kills}</span>
+                    </div>
+                `;
+                
+                container.appendChild(card);
+            });
+        }
+        
+        function endBattle() {
+            battleOver = true;
+            
+            const redAlive = teamRed.filter(r => r.alive).length;
+            const blueAlive = teamBlue.filter(r => r.alive).length;
+            const winner = redAlive > 0 ? 'red' : 'blue';
+            
+            // Award wins
+            const winningTeam = winner === 'red' ? teamRed : teamBlue;
+            winningTeam.forEach(r => { if (r.alive) r.wins++; });
+            
+            // Mutate surviving robots
+            if (learningEnabled) {
+                [...teamRed, ...teamBlue].filter(r => r.alive).forEach(r => r.brain.mutate(0.1));
+            }
+            
+            showResults(winner, redAlive, blueAlive);
+        }
+        
+        function endBattleEarly() {
+            if (confirm('End battle early? Current state will be saved.')) {
+                battleOver = true;
+                const redAlive = teamRed.filter(r => r.alive).length;
+                const blueAlive = teamBlue.filter(r => r.alive).length;
+                const winner = redAlive >= blueAlive ? 'red' : 'blue';
+                showResults(winner, redAlive, blueAlive);
+            }
+        }
+        
+        function showResults(winner, redAlive, blueAlive) {
+            const winnerClass = winner === 'red' ? 'winner-red' : 'winner-blue';
+            const winnerName = winner === 'red' ? 'TEAM RED' : 'TEAM BLUE';
+            
+            const totalRedKills = teamRed.reduce((s, r) => s + r.kills, 0);
+            const totalBlueKills = teamBlue.reduce((s, r) => s + r.kills, 0);
+            
+            let resultsHTML = `
+                <div class="results-title ${winnerClass}">
+                    🏆 ${winnerName} WINS! 🏆
+                </div>
+                <div class="match-summary">
+                    <div class="final-scores">
+                        <div style="color: #ff4444;">
+                            🔴 Survivors: ${redAlive}/3<br>
+                            Kills: ${totalRedKills}
+                        </div>
+                        <div style="color: #44aaff;">
+                            🔵 Survivors: ${blueAlive}/3<br>
+                            Kills: ${totalBlueKills}
+                        </div>
+                    </div>
+                    
+                    <h3>Robot Performance</h3>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <div>
+                            <h4 style="color: #ff4444;">Team Red</h4>
+                            ${teamRed.map(r => `
+                                <div style="margin: 5px 0; padding: 5px; background: rgba(255,68,68,0.2); border-radius: 5px;">
+                                    ${r.name}: ${r.alive ? '🟢' : '💀'} K:${r.kills} (Total W:${r.wins})
+                                </div>
+                            `).join('')}
+                        </div>
+                        <div>
+                            <h4 style="color: #44aaff;">Team Blue</h4>
+                            ${teamBlue.map(r => `
+                                <div style="margin: 5px 0; padding: 5px; background: rgba(68,170,255,0.2); border-radius: 5px;">
+                                    ${r.name}: ${r.alive ? '🟢' : '💀'} K:${r.kills} (Total W:${r.wins})
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+                <div style="margin-top: 20px;">
+                    <button class="btn btn-success" onclick="continueGame()">Continue (+100💰 each)</button>
+                    <button class="btn btn-primary" onclick="rematch()">Rematch</button>
+                    <button class="btn btn-warning" onclick="saveGame()">💾 Save Game</button>
+                    <button class="btn btn-danger" onclick="returnToMenu()">Main Menu</button>
+                </div>
+            `;
+            
+            document.getElementById('resultsContent').innerHTML = resultsHTML;
+            setPhase('results');
+        }
+        
+        function continueGame() {
+            teamCredits.red += 100;
+            teamCredits.blue += 100;
+            updateCreditsDisplay();
+            renderTeamRosters();
+            setPhase('setup');
+        }
+        
+        function rematch() {
+            startBattle();
+        }
+        
+        function togglePause() {
+            isPaused = !isPaused;
+        }
+        
+        function toggleLearning() {
+            learningEnabled = !learningEnabled;
+        }
+        
+        function saveGame() {
+            const saveData = {
+                teamCredits: teamCredits,
+                teamRed: teamRed.map(r => r.serialize()),
+                teamBlue: teamBlue.map(r => r.serialize()),
+                timestamp: new Date().toISOString()
+            };
+            
+            const blob = new Blob([JSON.stringify(saveData, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `neural_battle_3v3_${Date.now()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+        
+        function loadGame() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json';
+            input.onchange = (e) => {
+                const file = e.target.files[0];
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    try {
+                        const saveData = JSON.parse(event.target.result);
+                        
+                        teamCredits = saveData.teamCredits;
+                        teamRed = saveData.teamRed.map(r => Robot.deserialize(r));
+                        teamBlue = saveData.teamBlue.map(r => Robot.deserialize(r));
+                        
+                        updateCreditsDisplay();
+                        renderTeamRosters();
+                        setPhase('setup');
+                        
+                        alert('Game loaded!');
+                    } catch (err) {
+                        alert('Error loading: ' + err.message);
+                    }
+                };
+                reader.readAsText(file);
+            };
+            input.click();
+        }
+    </script>
+</body>
+</html>
